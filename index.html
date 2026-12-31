@@ -6,6 +6,15 @@
   <meta name="description" content="Darshi Akash — Senior Backend Engineer (Go, billing & fintech). Making slow systems fast, debugging production bottlenecks, and using AI with guardrails while staying the reviewer.">
   <meta name="theme-color" content="#0a0a0a">
   <title>Darshi Akash — Senior Backend Engineer</title>
+  <link rel="canonical" href="https://darshiakash.github.io/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://darshiakash.github.io/">
+  <meta property="og:title" content="Darshi Akash, Senior Backend Engineer">
+  <meta property="og:description" content="Go, billing and fintech. Lookup processing cut from about 6 hours to 15–20 minutes, plus debugging and AI review with guardrails.">
+  <meta property="og:image" content="https://darshiakash.github.io/preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a0a0a'/%3E%3Cpath d='M6 8h20v4H6zM6 14h13v4H6zM6 20h4v4H6z' fill='%23b8f5d0'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -764,6 +773,9 @@
     .strip dt { font-weight: 600; }
     .strip dd { margin: 2px 0 0; color: var(--muted); font-size: 0.92rem; }
     .nav-links a { padding-block: 14px; border-bottom: 2px solid transparent; }
+    @media (max-width: 720px) {
+      .nav-links { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); padding-right: 40px; }
+    }
     .nav-links a[aria-current] { color: var(--ink); border-bottom-color: var(--ink); }
 
     /* Responsive breakpoints down to 360px */
@@ -888,13 +900,12 @@
           <a class="btn-primary" href="#work">See selected work</a>
           <a href="Darshi_Akash_Resume.pdf" download>Download resume (PDF)</a>
           <a href="https://www.linkedin.com/in/darshi-akash-0993511b3/">LinkedIn</a>
-          <a href="https://github.com/DarshiAkash">GitHub</a>
         </div>
       </div>
 
       <div class="hero-chart" aria-label="Billing lookup processing duration chart">
         <div class="hero-stat tabular">15–20 min</div>
-        <p class="hero-stat-caption">Billing lookup processing time, down from about 6 hours. The original target was 4 hours.</p>
+        <p class="hero-stat-caption">Billing lookup processing time, down from about 6 hours. I designed the approach and built the proof of concept; the team took it to production.</p>
 
         <div class="bar-group" role="img" aria-label="To-scale bar chart comparing billing lookup processing durations: about 6 hours before (100 percent width), 4 hours goal (66.7 percent width), and 15 to 20 minutes result (up to 5.6 percent width).">
           <div class="bar-row">
@@ -934,7 +945,7 @@
     <div class="strip-wrap"><dl class="strip" aria-label="Summary for recruiters" style="margin-block: 0;">
       <div><dt>4+ years in fintech</dt><dd>Billing, vendor payouts, reconciliation and lending</dd></div>
       <div><dt>Go, PostgreSQL and AWS</dt><dd>System design, performance and production debugging</dd></div>
-      <div><dt>Based in India</dt><dd>Open to relocating to Europe with visa sponsorship</dd></div>
+      <div><dt>Based in India</dt><dd>Open to Europe with visa sponsorship. 60 days’ notice, negotiable</dd></div>
     </dl></div>
 
     <!-- 2. Selected Work -->
@@ -953,6 +964,7 @@
             <div>
               <p>Settlement files were processed one transaction per queue message. Each message repeated charge, rule, and rate lookups, so processing cost grew linearly with every row.</p>
               <p>I redesigned the pipeline to match an entire file in Athena first, then reuse the existing Go calculation engine for computation and storage. Keeping the Go engine avoided duplicating billing rules across two systems.</p>
+              <p><strong>Baseline:</strong> the existing flow took 2 h 10 min on the same file with three charges; the new run handled five in 62 minutes. The set-ups differed, so treat this as a guide, not a like-for-like comparison.</p>
               <p class="small muted">Measured in a development environment. Zero mismatches when verified against an independent recalculation.</p>
             </div>
             <div>
@@ -1002,30 +1014,50 @@
         <!-- Case 2 -->
         <article class="case">
           <div class="case-head">
-            <h3>Lookup optimization: 6 hours to 15–20 minutes, and a 24-minute SQL bottleneck</h3>
+            <h3>Lookup optimization: about 6 hours to 15–20 minutes</h3>
             <span class="badge badge-mint">Production</span>
-            
           </div>
-          <div class="two-col">
-            <div>
-              <p><strong>Lookup speedup.</strong> Charges often resolve their rate from conditional lookup tables. On large files, that lookup dominated the billing run. I led the optimization past the 4-hour goal, bringing runtime from about 6 hours down to 15–20 minutes.</p>
-              <p class="small muted">Also designed the next-stage architecture targeting further reductions in lookup overhead.</p>
+          <div class="ser-grid">
+            <div class="ser-item">
+              <span class="ser-label">Cause</span>
+              <p>Many charges take their rate from a table, chosen by conditions on each transaction. The code ran a database query for every transaction, so a file of 500,000 to 1 million transactions meant a very large number of queries.</p>
             </div>
-            <div>
-              <p><strong>Later sync job investigation <span class="badge" style="margin-left: 6px;">Designed</span></strong></p>
-              <p>In a 24-minute (1,447 s) lookup sync job, a single SQL statement took 1,425 seconds — 98.5% of total job time — by repeatedly rescanning rows. I designed a matching index and a query rewrite to find each row once, with an equivalence check before rollout.</p>
-              <div class="stage-list" role="img" aria-label="To-scale bar showing one SQL statement taking 1,425 seconds out of 1,447 total job seconds (98.5 percent), with all remaining work taking 22 seconds.">
-                <div class="stage-row">
-                  <span>One SQL stmt</span>
-                  <div class="track track-neutral"><div class="track-fill" style="width: 98.5%;"></div></div>
-                  <span class="val">1,425 s</span>
-                </div>
-                <div class="stage-row">
-                  <span>Everything else</span>
-                  <div class="track track-neutral"><div class="track-fill track-fill-muted" style="width: 1.5%;"></div></div>
-                  <span class="val">22 s</span>
-                </div>
-              </div>
+            <div class="ser-item">
+              <span class="ser-label">What I did</span>
+              <p>I designed the new approach and built the proof of concept: load the rate table once, index the exact matches and find each rate in memory.</p>
+            </div>
+            <div class="ser-item">
+              <span class="ser-label">Keeping amounts right</span>
+              <p>My version followed the same rules as the old query for wildcards, ranges and choosing the best row, with tests for them. The team later compared the results of each approach field by field.</p>
+            </div>
+            <div class="ser-item">
+              <span class="ser-label">What the team built, and the result</span>
+              <p>The team built the production version from that approach and took it further, moving work into SQL and sharing matches across charges. Processing dropped to 15–20 minutes with fewer resources, and invoices go out faster.</p>
+            </div>
+          </div>
+        </article>
+
+        <article class="case">
+          <div class="case-head">
+            <h3>Vendor payouts: new vendors through configuration</h3>
+            <span class="badge badge-mint">Production</span>
+          </div>
+          <div class="ser-grid">
+            <div class="ser-item">
+              <span class="ser-label">Problem</span>
+              <p>Every marketplace, courier and payment partner charges differently: flat fees, percentages, weight ranges, minimums and maximums, or shipping zones. Writing code for each one would not scale.</p>
+            </div>
+            <div class="ser-item">
+              <span class="ser-label">What I built</span>
+              <p>A Go service where charges are configuration with effective dates and eligibility rules. Each charge type has its own calculator behind one shared interface.</p>
+            </div>
+            <div class="ser-item">
+              <span class="ser-label">Handling failures</span>
+              <p>Files are calculated in batches by background jobs with retries. Failed transactions are recorded and can be run again without repeating the whole file.</p>
+            </div>
+            <div class="ser-item">
+              <span class="ser-label">Result and my part</span>
+              <p>Vendors can be added with configuration, and a new client can start from a copy of an existing set-up. I have worked on it since its first month and made more than half of its commits. Teammates added more calculators and many vendor set-ups.</p>
             </div>
           </div>
         </article>
@@ -1033,16 +1065,17 @@
         <!-- Case 3 -->
         <article class="case">
           <div class="case-head">
-            <h3>Billing engine architecture</h3>
+            <h3>Billing engine</h3>
             <span class="badge badge-mint">Production</span>
           </div>
           <div class="two-col">
             <div>
-              <p>I own the architecture of a production billing engine covering charge configuration, versioned pricing, billing periods, calculation, approvals, and invoice generation.</p>
-              <p>It is config-driven with pluggable calculation strategies, separating workflow orchestration from individual charge rules so new charge types can be added without modifying the core engine.</p>
+              <p>I contributed to the architecture of a production billing engine covering charge configuration, versioned pricing, billing periods, calculation, approvals, and invoice generation.</p>
+              <p>My own code includes exchange rates and currency overrides, and work on tiered charges, composite charges and end-to-end tests.</p>
+              <p>The engine is config-driven with pluggable calculation strategies, separating workflow orchestration from individual charge rules so new charge types can be added without modifying the core engine.</p>
             </div>
             <div>
-              <p><strong>Correctness safeguards</strong></p>
+              <p><strong>Correctness safeguards in the engine</strong></p>
               <ul class="clean-list">
                 <li><strong>Effective-dated pricing</strong> ensures historical billing periods are always evaluated against the terms active for that period.</li>
                 <li><strong>Explicit period state management</strong> protects against duplicate billing and inconsistent outcomes under concurrent processing.</li>
@@ -1144,76 +1177,70 @@
         <!-- Investigation 1 -->
         <article class="case">
           <div class="case-head">
-            <h3>Exports waiting 21 minutes for one second of work</h3>
+            <h3>Quick exports stuck behind a long job</h3>
+            <span class="badge badge-mint">Shipped</span>
           </div>
-
-          <div class="timeline-box" role="img" aria-label="Relative timeline of a 24 minute window: a sync job occupies the single worker thread from minute 0 to minute 24. An export is queued at minute 3, waits 21 minutes until minute 24, and completes in under 1 second.">
+          <div class="timeline-box" role="img" aria-label="Simplified timeline: a long sync job occupies the only worker. An export queued soon after it starts waits until it ends, then finishes almost at once.">
             <div class="tl-row">
               <span>Sync job running</span>
-              <div class="track track-neutral"><div class="track-fill" style="left: 0; width: 99.6%;"></div></div>
-              <span class="val">24 min</span>
+              <div class="track track-neutral"><div class="track-fill " style="left: 0%; width: 99.6%;"></div></div>
+              <span class="val">long</span>
             </div>
             <div class="tl-row">
               <span>Export waiting</span>
               <div class="track track-neutral"><div class="track-fill track-fill-muted" style="left: 12.5%; width: 87.1%;"></div></div>
-              <span class="val">21 min</span>
+              <span class="val">waiting</span>
             </div>
             <div class="tl-row">
               <span>Export running</span>
-              <div class="track track-neutral"><div class="track-fill" style="left: 99.6%; width: 3px; min-width: 3px;"></div></div>
-              <span class="val">&lt;1 s</span>
+              <div class="track track-neutral"><div class="track-fill " style="left: 99.6%; width: 3px; min-width: 3px;"></div></div>
+              <span class="val">instant</span>
             </div>
-            <div class="tl-axis" aria-hidden="true">
-              <span>0 min</span>
-              <span>3 min (queued)</span>
-              <span>24 min</span>
-            </div>
+            <p class="small muted" style="margin: 10px 0 0;">Simplified timeline, not to exact scale.</p>
           </div>
-
           <div class="ser-grid">
             <div class="ser-item">
               <span class="ser-label">Symptom</span>
-              <p>Simple file exports were taking over 21 minutes to complete for users.</p>
+              <p>Small file downloads sometimes took far longer than the work inside them.</p>
             </div>
             <div class="ser-item">
               <span class="ser-label">Evidence</span>
-              <p>Grafana logs showed queue and start timestamps; Datadog traces revealed what was occupying the worker during the gap.</p>
+              <p>Grafana logs showed when each job was queued and started. Datadog traces showed what was running in between.</p>
             </div>
             <div class="ser-item">
               <span class="ser-label">Cause</span>
-              <p>A single-threaded worker ran all jobs sequentially, so a sub-second export waited behind a 24-minute sync job dominated by one slow SQL statement.</p>
+              <p>One worker thread ran every job in order, so a quick export waited for a long sync job. Nearly all of that job was one SQL statement rescanning the same rows.</p>
             </div>
             <div class="ser-item">
               <span class="ser-label">Response</span>
-              <p>Separated the fixes so each can ship and roll back independently: a dedicated worker pool design for exports, and an index plus rewrite design for the slow SQL.</p>
+              <p>I proposed a separate path for exports, keeping billing jobs one at a time. A teammate shipped a simpler version: a second worker for downloads and other small jobs. My index and rewrite for the slow statement are designed, not shipped.</p>
             </div>
           </div>
-        <div class="dgs"><figure class="dg"><figcaption>Before: exports queue behind billing jobs</figcaption><svg viewBox="0 0 340 300" role="img" aria-label="Before: a 24 minute sync job and quick exports share one queue and one worker thread."><rect class="bx " x="30" y="4" width="280" height="40"/><text class="t " x="170.0" y="29.0">One shared queue</text><path class="ar" d="M170 44V66m-5 -7l5 7l5 -7"/><rect class="bx " x="30" y="68" width="280" height="40"/><text class="t " x="170.0" y="93.0">Sync job, 24 min</text><rect class="bx hi" x="30" y="114" width="280" height="34"/><text class="t hi" x="170.0" y="136.0">Export, under 1 s</text><path class="ar" d="M170 148V170m-5 -7l5 7l5 -7"/><rect class="bx " x="30" y="172" width="280" height="56"/><text class="t " x="170.0" y="197.0">One worker thread</text><text class="u " x="170.0" y="215.0">exports wait for the sync to finish</text><path class="ar" d="M170 228V250m-5 -7l5 7l5 -7"/><rect class="bx " x="30" y="252" width="280" height="40"/><text class="t " x="170.0" y="277.0">Primary database</text></svg></figure><figure class="dg"><figcaption>Designed: exports get their own path</figcaption><svg viewBox="0 0 340 300" role="img" aria-label="Designed: billing jobs keep one thread on the primary database, while exports get three threads and a read replica."><rect class="bx " x="4" y="4" width="160" height="40"/><text class="t " x="84.0" y="29.0">Billing queue</text><rect class="bx hi" x="176" y="4" width="160" height="40"/><text class="t hi" x="256.0" y="29.0">Export queue</text><path class="ar" d="M84 44V86m-5 -7l5 7l5 -7"/><path class="ar" d="M256 44V86m-5 -7l5 7l5 -7"/><rect class="bx " x="4" y="88" width="160" height="56"/><text class="t " x="84.0" y="113.0">One thread</text><text class="u " x="84.0" y="131.0">writes stay in order</text><rect class="bx hi" x="176" y="88" width="160" height="56"/><text class="t hi" x="256.0" y="113.0">Three threads</text><text class="u hi" x="256.0" y="131.0">exports only</text><path class="ar" d="M84 144V186m-5 -7l5 7l5 -7"/><path class="ar" d="M256 144V186m-5 -7l5 7l5 -7"/><rect class="bx " x="4" y="188" width="160" height="40"/><text class="t " x="84.0" y="213.0">Primary</text><rect class="bx hi" x="176" y="188" width="160" height="40"/><text class="t hi" x="256.0" y="213.0">Read replica</text><text class="u" x="170" y="262">Exports use the primary if the</text><text class="u" x="170" y="280">replica lags by more than 30 s</text></svg></figure></div>
+          <div class="dgs"><figure class="dg"><figcaption>Before: exports queue behind billing jobs</figcaption><svg viewBox="0 0 340 300" role="img" aria-label="Before: a long sync job and quick exports share one queue and one worker thread."><rect class="bx " x="30" y="4" width="280" height="40"/><text class="t " x="170.0" y="29.0">One shared queue</text><path class="ar" d="M170 44V66m-5 -7l5 7l5 -7"/><rect class="bx " x="30" y="68" width="280" height="40"/><text class="t " x="170.0" y="93.0">Long sync job</text><rect class="bx hi" x="30" y="114" width="280" height="34"/><text class="t hi" x="170.0" y="136.0">Quick export</text><path class="ar" d="M170 148V170m-5 -7l5 7l5 -7"/><rect class="bx " x="30" y="172" width="280" height="56"/><text class="t " x="170.0" y="197.0">One worker thread</text><text class="u " x="170.0" y="215.0">exports wait for the sync to finish</text><path class="ar" d="M170 228V250m-5 -7l5 7l5 -7"/><rect class="bx " x="30" y="252" width="280" height="40"/><text class="t " x="170.0" y="277.0">Primary database</text></svg></figure><figure class="dg"><figcaption>My design: exports get their own path</figcaption><svg viewBox="0 0 340 300" role="img" aria-label="My design: billing jobs keep one thread on the primary database, while exports get three threads and a read replica."><rect class="bx " x="4" y="4" width="160" height="40"/><text class="t " x="84.0" y="29.0">Billing queue</text><rect class="bx hi" x="176" y="4" width="160" height="40"/><text class="t hi" x="256.0" y="29.0">Export queue</text><path class="ar" d="M84 44V86m-5 -7l5 7l5 -7"/><path class="ar" d="M256 44V86m-5 -7l5 7l5 -7"/><rect class="bx " x="4" y="88" width="160" height="56"/><text class="t " x="84.0" y="113.0">One thread</text><text class="u " x="84.0" y="131.0">writes stay in order</text><rect class="bx hi" x="176" y="88" width="160" height="56"/><text class="t hi" x="256.0" y="113.0">Three threads</text><text class="u hi" x="256.0" y="131.0">exports only</text><path class="ar" d="M84 144V186m-5 -7l5 7l5 -7"/><path class="ar" d="M256 144V186m-5 -7l5 7l5 -7"/><rect class="bx " x="4" y="188" width="160" height="40"/><text class="t " x="84.0" y="213.0">Primary</text><rect class="bx hi" x="176" y="188" width="160" height="40"/><text class="t hi" x="256.0" y="213.0">Read replica</text><text class="u" x="170" y="262">Exports use the primary if the</text><text class="u" x="170" y="280">replica lags by more than 30 s</text></svg></figure></div>
         </article>
 
         <!-- Investigation 2 -->
         <article class="case">
           <div class="case-head">
-            <h3>Eight staging crashes traced to one unpaged request</h3>
-            <span class="badge">Inference noted</span>
+            <h3>A service that kept crashing during testing</h3>
+            <span class="badge">Fix in pre-production</span>
           </div>
-
           <div class="ser-grid">
             <div class="ser-item">
               <span class="ser-label">Symptom</span>
-              <p>A staging service crashed eight times without writing an application error before dying.</p>
+              <p>A service restarted repeatedly and left no error in its own logs.</p>
             </div>
             <div class="ser-item">
               <span class="ser-label">Evidence</span>
-              <p>Aligning all eight crash timestamps in Grafana pointed to the exact same API request in flight each time.</p>
+              <p>Lining up the restarts in Grafana showed the same type of request in progress each time.</p>
             </div>
             <div class="ser-item">
               <span class="ser-label">Cause</span>
-              <p>The endpoint loaded an unbounded history into memory with no pagination. <strong>Memory exhaustion is a strong inference, not yet confirmed</strong> — flagged explicitly with the metrics needed to verify it.</p>
+              <p>That request loaded a full history into memory with no page limit. <strong>Running out of memory was a strong inference, not a confirmed cause</strong>, and I listed what would confirm it.</p>
             </div>
             <div class="ser-item">
               <span class="ser-label">Response</span>
-              <p>Recommended a phased fix: set memory limits and run multiple instances immediately, paginate the endpoint and count in SQL next, and add a scale test covering large histories.</p>
+              <p>I recommended a memory limit first, then paging and counting in SQL. A teammate has since built paged results and smaller batches, now in pre-production.</p>
             </div>
           </div>
         </article>
@@ -1224,39 +1251,18 @@
     <section class="band band-border" id="infra">
       <div class="wrap">
         <h2>Infrastructure decisions</h2>
-        <p class="muted">What I chose, what I turned down, and why. Every item is labeled as a design, proposal, or proof of concept.</p>
+        <p class="muted">What I chose, what I turned down, and why. One has shipped, one is implemented and one is a proposal.</p>
 
         <div class="decisions">
-          <article class="decision">
-            <div class="decision-head">
-              <h3>Separate worker pool for exports</h3>
-              <span class="badge">Design</span>
-            </div>
-            <div class="decision-body">
-              <p><strong>Turned down:</strong> adding concurrency threads to the shared worker pool.</p>
-              <p><strong>Why:</strong> billing writes need to stay strictly serialized to preserve correctness, while exports should not stall behind long sync jobs. Isolating the pool lets exports move independently without risking billing retry interference.</p>
-            </div>
-          </article>
 
           <article class="decision">
             <div class="decision-head">
-              <h3>Opt-in read replica with 30 s lag fallback</h3>
-              <span class="badge">Design</span>
+              <h3>Failure alerts for scheduled and background jobs</h3>
+              <span class="badge badge-mint">Shipped</span>
             </div>
             <div class="decision-body">
-              <p><strong>Turned down:</strong> routing all read traffic globally to the read replica.</p>
-              <p><strong>Why:</strong> global replica routing risks returning stale state immediately after a write. Opting in per call for export reads keeps critical paths strongly consistent and falls back to primary if replication lag exceeds 30 seconds.</p>
-            </div>
-          </article>
-
-          <article class="decision">
-            <div class="decision-head">
-              <h3>Set-based matching in Athena</h3>
-              <span class="badge badge-mint">Proof of concept</span>
-            </div>
-            <div class="decision-body">
-              <p><strong>Turned down:</strong> per-transaction database lookups via queue messages.</p>
-              <p><strong>Why:</strong> matching an entire file at once scales far better than repeating lookups row by row. Proven in the proof of concept: 1.05M transactions matched in 71 s and 40 s.</p>
+              <p><strong>Turned down:</strong> separate alert code in every service.</p>
+              <p><strong>Why:</strong> a failed job should never go unnoticed. I built Slack and Datadog alerts into the shared Go library, so services get them the same way. Scheduled jobs alert on errors, panics and timeouts; background jobs alert once their retries run out.</p>
             </div>
           </article>
 
@@ -1274,11 +1280,10 @@
           <article class="decision">
             <div class="decision-head">
               <h3>Temporal for long-running disputes</h3>
-              <span class="badge">Design</span>
-            </div>
+              <span class="badge badge-mint">Implemented</span>            </div>
             <div class="decision-body">
               <p><strong>Turned down:</strong> building a custom state machine and timer engine in-house.</p>
-              <p><strong>Why:</strong> dispute workflows span weeks of reminders, waits, and replies. Temporal provides durable timers, retries, and an auditable execution history out of the box.</p>
+              <p><strong>Why:</strong> dispute workflows span weeks of reminders, waits, and replies. Temporal provides durable timers, retries, and an auditable execution history out of the box. I wrote the original design, and the service is now built on it with the team.</p>
             </div>
           </article>
         </div>
@@ -1295,14 +1300,14 @@
             <span class="role-date">Apr 2026 – Present</span>
             <div>
               <h3>Software Engineer 3 &middot; Zenstatement</h3>
-              <p>Architecture ownership of the billing engine, performance optimization, design reviews, and engineering mentorship.</p>
+              <p>Billing engine development and architecture, performance optimization, design reviews, and engineering mentorship.</p>
             </div>
           </div>
           <div class="role-row">
             <span class="role-date">May 2024 – Mar 2026</span>
             <div>
               <h3>Software Engineer 2 &middot; Zenstatement</h3>
-              <p>Led development of a reusable vendor payouts service and architected a shared core Go framework across services.</p>
+              <p>Led development of a reusable vendor payouts service and co-developed a core Go framework shared across services.</p>
             </div>
           </div>
           <div class="role-row">
@@ -1357,7 +1362,7 @@
   <footer class="band band-mint" id="contact">
     <div class="wrap">
       <h2>Get in touch</h2>
-      <p>If you are hiring for a senior backend role in billing, payments, or performance-critical systems, reach out by email. I am based in India and open to relocating to Europe with visa sponsorship.</p>
+      <p>If you are hiring for a senior backend role in billing, payments, or performance-critical systems, reach out by email. I am based in India and open to relocating to Europe with visa sponsorship. My notice period is 60 days and negotiable.</p>
       <div class="contact-row">
         <a class="email-link" href="mailto:darshi7akash@gmail.com">darshi7akash@gmail.com</a>
         <button type="button" class="copy-btn" id="copyEmail" aria-live="polite">Copy email</button>
@@ -1399,6 +1404,7 @@
       });
 
       var links = [].slice.call(document.querySelectorAll('.nav-links a'));
+      var shown = null;
       function markSection() {
         var current = null;
         links.forEach(function (a) {
@@ -1406,6 +1412,11 @@
           if (el && el.getBoundingClientRect().top <= 120) current = a;
         });
         if (window.innerHeight + window.scrollY >= html.scrollHeight - 4) current = links[links.length - 1];
+        if (current !== shown) {
+          shown = current;
+          var bar = document.querySelector('.nav-links');
+          bar.scrollLeft = current ? current.offsetLeft - bar.offsetLeft - 24 : 0;
+        }
         links.forEach(function (a) {
           if (a === current) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
         });
